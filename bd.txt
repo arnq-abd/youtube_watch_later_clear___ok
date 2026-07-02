@@ -1,0 +1,60 @@
+(async function clearWatchLater() {
+  function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  let removedCount = 0;
+
+  async function removeOneVideo() {
+    // প্রথম ভিডিওটি খুঁজে বের করা
+    const video = document.querySelector('ytd-playlist-video-renderer');
+    if (!video) return false;
+
+    // ভিডিওর মেনু (তিন-ডট) বাটন খুঁজে বের করা
+    const menuButton = video.querySelector('#button[aria-label="Action menu"], ytd-menu-renderer button');
+    if (!menuButton) return false;
+
+    menuButton.click();
+    await delay(600);
+
+    // পপআপ মেনু থেকে "Remove from Watch Later" অপশন খুঁজে বের করা
+    const items = document.querySelectorAll('ytd-menu-service-item-renderer, tp-yt-paper-item');
+    let removeOption = null;
+    for (const item of items) {
+      if (item.textContent.includes('Remove from') || item.textContent.includes('ওয়াচ লেটার থেকে সরান')) {
+        removeOption = item;
+        break;
+      }
+    }
+
+    if (removeOption) {
+      removeOption.click();
+      await delay(500);
+      return true;
+    } else {
+      // মেনু বন্ধ করে দেওয়া যদি অপশন না পাওয়া যায়
+      document.body.click();
+      await delay(300);
+      return false;
+    }
+  }
+
+  console.log('ওয়াচ লেটার ক্লিয়ার করা শুরু হচ্ছে...');
+
+  let failCount = 0;
+  while (failCount < 3) {
+    const success = await removeOneVideo();
+    if (success) {
+      removedCount++;
+      failCount = 0;
+      console.log(`রিমুভ করা হয়েছে: ${removedCount}টি ভিডিও`);
+    } else {
+      failCount++;
+      // আরও ভিডিও লোড করার জন্য নিচে স্ক্রল করা
+      window.scrollTo(0, document.body.scrollHeight);
+      await delay(1000);
+    }
+  }
+
+  console.log(`সম্পন্ন! মোট ${removedCount}টি ভিডিও রিমুভ করা হয়েছে।`);
+})();
